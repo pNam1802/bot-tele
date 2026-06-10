@@ -1,0 +1,49 @@
+name: 🤖 Daily AI News Briefing
+
+on:
+  # Chạy lúc 23:00 UTC = 06:00 sáng VN (UTC+7)
+  schedule:
+    - cron: '0 23 * * *'
+
+  # Cho phép chạy thủ công từ GitHub UI
+  workflow_dispatch:
+
+jobs:
+  send-briefing:
+    name: Collect & Send AI News
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 🐍 Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: ai_news_agent/requirements.txt
+
+      - name: 📦 Install dependencies
+        run: pip install -r ai_news_agent/requirements.txt
+
+      - name: 🚀 Run AI News Agent
+        working-directory: ai_news_agent
+        env:
+          # Secrets bắt buộc — thêm vào Settings > Secrets > Actions
+          OPENAI_API_KEY:        ${{ secrets.OPENAI_API_KEY }}
+          TELEGRAM_BOT_TOKEN:    ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID:      ${{ secrets.TELEGRAM_CHAT_ID }}
+
+          # Secrets optional
+          YOUTUBE_API_KEY:       ${{ secrets.YOUTUBE_API_KEY }}
+
+          # Cài đặt CI — chạy 1 lần rồi thoát
+          RUN_NOW:               "true"
+          SUMMARY_LANGUAGE:      "vi"
+          OPENAI_MODEL:          "gpt-4o-mini"
+          MAX_ARTICLES:          "20"
+          SCHEDULE_HOUR:         "6"
+
+        run: python agent.py
