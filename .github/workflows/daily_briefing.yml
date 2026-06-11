@@ -1,9 +1,9 @@
-name: 🤖 Daily AI News Briefing
+name: 🤖 AI News Briefing (mỗi 3 ngày)
 
 on:
-  # Chạy lúc 23:00 UTC = 06:00 sáng VN (UTC+7)
+  # Chạy lúc 23:00 UTC = 06:00 sáng VN (UTC+7), vào các ngày 1,4,7,...,31 → mỗi 3 ngày
   schedule:
-    - cron: '0 23 * * *'
+    - cron: '0 23 */3 * *'
 
   # Cho phép chạy thủ công từ GitHub UI
   workflow_dispatch:
@@ -27,6 +27,17 @@ jobs:
 
       - name: 📦 Install dependencies
         run: pip install -r ai_news_agent/requirements.txt
+
+      # Khôi phục danh sách URL đã gửi từ lần chạy trước (tránh tin trùng).
+      # key đổi mỗi lần chạy (run_id) → cache LUÔN được lưu lại cuối job;
+      # restore-keys khớp prefix → nạp cache mới nhất của lần trước.
+      - name: 💾 Restore cache tin đã gửi
+        uses: actions/cache@v4
+        with:
+          path: ai_news_agent/seen_urls.json
+          key: seen-urls-${{ github.run_id }}
+          restore-keys: |
+            seen-urls-
 
       - name: 🚀 Run AI News Agent
         working-directory: ai_news_agent

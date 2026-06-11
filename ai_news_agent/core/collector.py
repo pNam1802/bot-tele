@@ -27,8 +27,13 @@ class DataCollector:
 
     # ── Public API ────────────────────────────────────────────────────────────
 
-    async def collect_all(self) -> list[dict]:
-        """Thu thập song song từ tất cả nguồn, lọc và trả về danh sách bài."""
+    async def collect_all(self, exclude_urls: set[str] | None = None) -> list[dict]:
+        """Thu thập song song từ tất cả nguồn, lọc và trả về danh sách bài.
+
+        exclude_urls: tập URL đã gửi trước đó — loại bỏ TRƯỚC khi cắt còn
+        max_articles để bản tin luôn đủ bài mới.
+        """
+        exclude_urls = exclude_urls or set()
         tasks = [
             self._collect_hackernews(),
             self._collect_rss_feeds(),
@@ -57,6 +62,13 @@ class DataCollector:
         # Post-processing
         filtered = self._filter_ai_keywords(all_articles)
         deduped = self._dedup_by_title(filtered)
+
+        # Loại bài đã gửi trước đó (theo URL) TRƯỚC khi cắt max_articles
+        if exclude_urls:
+            before = len(deduped)
+            deduped = [a for a in deduped if a.get("url") not in exclude_urls]
+            logger.info(f"  🔁 Loại bài đã gửi: {before} → {len(deduped)} bài")
+
         sorted_articles = sorted(deduped, key=lambda x: x.get("score", 0), reverse=True)
         final = sorted_articles[: self.config.max_articles]
 

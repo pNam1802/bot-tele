@@ -16,6 +16,7 @@ from datetime import datetime
 
 from config import Config
 from core.collector import DataCollector
+from core.seen_store import SeenStore
 from core.summarizer import Summarizer
 from core.telegram_sender import TelegramSender
 
@@ -40,18 +41,22 @@ async def run_daily_briefing(config: Config) -> None:
     summarizer = Summarizer(config)
     sender = TelegramSender(config)
 
-    # 1️⃣ Thu thập
+    # 0️⃣ Nạp lịch sử tin đã gửi (để tránh trùng)
+    seen = SeenStore(config.seen_store_path, retention=config.seen_retention)
+    seen.load()
+
+    # 1️⃣ Thu thập (loại sẵn bài đã gửi trước đó)
     logger.info("📡 Bước 1: Thu thập tin tức...")
     try:
-        articles = await collector.collect_all()
+        articles = await collector.collect_all(exclude_urls=seen.seen_urls())
     except Exception as e:
         logger.error(f"❌ Thu thập thất bại hoàn toàn: {e}")
         await sender.send(f"⚠️ *Bản tin AI* — Lỗi thu thập tin tức: {e}")
         return
 
     if not articles:
-        logger.warning("⚠️ Không có bài nào sau khi lọc.")
-        await sender.send("⚠️ *Bản tin AI* — Hôm nay không tìm được tin tức AI phù hợp.")
+        logger.warning("⚠️ Không có bài MỚI nào sau khi lọc.")
+        await sender.send("⚠️ *Bản tin AI* — Không có tin AI mới kể từ lần gửi trước.")
         return
 
     # 2️⃣ Tóm tắt
@@ -72,6 +77,10 @@ async def run_daily_briefing(config: Config) -> None:
     except Exception as e:
         logger.error(f"❌ Gửi Telegram thất bại: {e}")
         raise
+
+    # 4️⃣ Đánh dấu đã gửi + lưu lịch sử (chỉ sau khi gửi OK)
+    seen.mark_sent(articles)
+    seen.save()
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────

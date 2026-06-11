@@ -22,6 +22,9 @@ env/
 *.log
 logs/
 
+# Lịch sử tin đã gửi (persist qua actions/cache, không commit)
+seen_urls.json
+
 # OS
 .DS_Store
 Thumbs.db

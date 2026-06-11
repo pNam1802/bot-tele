@@ -28,6 +28,14 @@ class Config:
     openai_model: str = field(default_factory=lambda: os.getenv("OPENAI_MODEL", "gpt-4o-mini"))
     max_articles: int = field(default_factory=lambda: int(os.getenv("MAX_ARTICLES", "20")))
 
+    # File lưu URL đã gửi để tránh tin trùng (persist qua actions/cache trên CI)
+    seen_store_path: str = field(
+        default_factory=lambda: os.getenv("SEEN_STORE_PATH", "seen_urls.json")
+    )
+    seen_retention: int = field(
+        default_factory=lambda: int(os.getenv("SEEN_RETENTION", "1000"))
+    )
+
     # ── Nguồn RSS ────────────────────────────────────────────────────────────
     rss_feeds: list[dict] = field(default_factory=lambda: [
         {"name": "ArXiv cs.AI",     "url": "https://rss.arxiv.org/rss/cs.AI"},
